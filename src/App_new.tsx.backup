@@ -1,0 +1,393 @@
+import React, { useState } from 'react';
+import './App.css';
+import SimulationResults from './components/SimulationResults';
+import { Property, SimulationParams, SimulationResult, YearlyResult } from './types';
+
+function App() {
+  const [simulationResult, setSimulationResult] = useState<SimulationResult | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  
+  // Property and parameter state
+  const [properties, setProperties] = useState<Property[]>([
+    {
+      name: 'Property 1',
+      purchasePrice: 800000,
+      loanAmount: 720000,
+      interestRate: 0.065,
+      weeklyRent: 650,
+      annualExpenses: 8000
+    }
+  ]);
+
+  const [params, setParams] = useState<SimulationParams>({
+    years: 30,
+    rentGrowthRate: 0.03,
+    propertyGrowthRate: 0.05,
+    marginalTaxRate: 0.37,
+    interestRateShock: undefined,
+    shockYear: undefined
+  });
+
+  // Property management functions
+  const addProperty = () => {
+    setProperties([
+      ...properties,
+      {
+        name: `Property ${properties.length + 1}`,
+        purchasePrice: 600000,
+        loanAmount: 540000,
+        interestRate: 0.07,
+        weeklyRent: 480,
+        annualExpenses: 6000
+      }
+    ]);
+  };
+
+  const updateProperty = (index: number, field: keyof Property, value: string | number) => {
+    const updatedProperties = [...properties];
+    (updatedProperties[index] as any)[field] = value;
+    setProperties(updatedProperties);
+  };
+
+  const removeProperty = (index: number) => {
+    setProperties(properties.filter((_, i) => i !== index));
+  };
+
+  // Simulation functions
+  const handleSimulation = async () => {
+    setIsLoading(true);
+    setError(null);
+    
+    try {
+      const response = await fetch('http://localhost:8000/simulate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          properties,
+          params
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const result = await response.json();
+      setSimulationResult(result);
+    } catch (err) {
+      console.warn('Backend not available, using mock simulation:', err);
+      // Fallback to mock simulation if backend is not available
+      const mockResult = createMockSimulation(properties, params);
+      setSimulationResult(mockResult);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const createMockSimulation = (properties: Property[], params: SimulationParams): SimulationResult => {
+    const yearlyResults: YearlyResult[] = [];
+    let totalPropertyValue = properties.reduce((sum, p) => sum + p.purchasePrice, 0);
+    let totalDebt = properties.reduce((sum, p) => sum + p.loanAmount, 0);
+    
+    for (let year = 1; year <= params.years; year++) {
+      // Simple simulation logic
+      const totalAnnualRent = properties.reduce((sum, p) => sum + (p.weeklyRent * 52), 0);
+      const totalAnnualExpenses = properties.reduce((sum, p) => sum + p.annualExpenses, 0);
+      
+      let totalInterestRate = 0;
+      properties.forEach(p => {
+        let rate = p.interestRate;
+        if (params.interestRateShock && params.shockYear && year >= params.shockYear) {
+          rate += params.interestRateShock;
+        }
+        totalInterestRate += (p.loanAmount / totalDebt) * rate;
+      });
+      
+      const totalInterest = totalDebt * totalInterestRate;
+      const totalCashflow = totalAnnualRent - totalInterest - totalAnnualExpenses;
+      
+      // Calculate negative gearing
+      const taxLoss = totalCashflow;
+      const taxBenefit = taxLoss < 0 ? Math.abs(taxLoss) * params.marginalTaxRate : 0;
+      const afterTaxCashflow = totalCashflow + taxBenefit;
+      
+      // Grow property values
+      totalPropertyValue *= (1 + params.propertyGrowthRate);
+      const totalEquity = totalPropertyValue - totalDebt;
+      
+      yearlyResults.push({
+        year,
+        totalCashflow,
+        totalEquity,
+        totalPropertyValue,
+        totalDebt,
+        rentalIncome: totalAnnualRent,
+        interestExpense: totalInterest,
+        otherExpenses: totalAnnualExpenses,
+        taxLoss,
+        taxBenefit,
+        afterTaxCashflow
+      });
+      
+      // Grow rent for next year
+      properties.forEach(p => {
+        p.weeklyRent *= (1 + params.rentGrowthRate);
+      });
+    }
+    
+    const finalYear = yearlyResults[yearlyResults.length - 1];
+    const worstCashflow = Math.min(...yearlyResults.map(r => r.totalCashflow));
+    const totalTaxBenefits = yearlyResults.reduce((sum, r) => sum + r.taxBenefit, 0);
+    
+    return {
+      yearlyResults,
+      summary: {
+        finalEquity: finalYear.totalEquity,
+        finalPropertyValue: finalYear.totalPropertyValue,
+        finalDebt: finalYear.totalDebt,
+        worstAnnualCashflow: worstCashflow,
+        worstCashflowYear: yearlyResults.find(r => r.totalCashflow === worstCashflow)?.year || 1,
+        worstAfterTaxCashflow: Math.min(...yearlyResults.map(r => r.afterTaxCashflow)),
+        worstAfterTaxYear: yearlyResults.find(r => r.afterTaxCashflow === Math.min(...yearlyResults.map(r => r.afterTaxCashflow)))?.year || 1,
+        totalCumulativeCashflow: yearlyResults.reduce((sum, r) => sum + r.totalCashflow, 0),
+        totalCumulativeAfterTax: yearlyResults.reduce((sum, r) => sum + r.afterTaxCashflow, 0),
+        yearsSimulated: params.years,
+        totalTaxBenefits,
+        avgAnnualTaxBenefit: totalTaxBenefits / params.years,
+        totalRentalIncome: yearlyResults.reduce((sum, r) => sum + r.rentalIncome, 0),
+        totalInterestPaid: yearlyResults.reduce((sum, r) => sum + r.interestExpense, 0),
+        totalOtherExpenses: yearlyResults.reduce((sum, r) => sum + r.otherExpenses, 0),
+        negativeGearingYears: yearlyResults.filter(r => r.taxLoss < 0).length,
+        negativeGearingPercentage: (yearlyResults.filter(r => r.taxLoss < 0).length / params.years) * 100
+      }
+    };
+  };
+
+  return (
+    <div className="App">
+      <main className="App-main">
+        <div className="tool-interface">
+          {/* Top Toolbar */}
+          <div className="top-toolbar">
+            {/* Logo/Brand Section */}
+            <div className="toolbar-brand">
+              <div className="brand-icon">🏡</div>
+              <h1 className="brand-name">Property Curve</h1>
+            </div>
+            
+            {/* Properties Section */}
+            <div className="toolbar-section">
+              <h4>🏠 Properties</h4>
+              <div className="toolbar-controls">
+                {properties.map((property, index) => (
+                  <div key={index} className="property-quick-card">
+                    <div className="property-quick-header">
+                      <input
+                        type="text"
+                        value={property.name}
+                        onChange={(e) => updateProperty(index, 'name', e.target.value)}
+                        className="property-quick-name"
+                      />
+                      {properties.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => removeProperty(index)}
+                          className="remove-btn"
+                        >
+                          ✕
+                        </button>
+                      )}
+                    </div>
+                    
+                    <div className="property-quick-fields">
+                      <div className="quick-field">
+                        <label>Price</label>
+                        <input
+                          type="number"
+                          value={property.purchasePrice}
+                          onChange={(e) => updateProperty(index, 'purchasePrice', Number(e.target.value))}
+                        />
+                      </div>
+                      <div className="quick-field">
+                        <label>Loan</label>
+                        <input
+                          type="number"
+                          value={property.loanAmount}
+                          onChange={(e) => updateProperty(index, 'loanAmount', Number(e.target.value))}
+                        />
+                      </div>
+                      <div className="quick-field">
+                        <label>Rate %</label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          value={(property.interestRate * 100).toFixed(2)}
+                          onChange={(e) => updateProperty(index, 'interestRate', Number(e.target.value) / 100)}
+                        />
+                      </div>
+                      <div className="quick-field">
+                        <label>Rent/wk</label>
+                        <input
+                          type="number"
+                          value={property.weeklyRent}
+                          onChange={(e) => updateProperty(index, 'weeklyRent', Number(e.target.value))}
+                        />
+                      </div>
+                      <div className="quick-field">
+                        <label>Expenses</label>
+                        <input
+                          type="number"
+                          value={property.annualExpenses}
+                          onChange={(e) => updateProperty(index, 'annualExpenses', Number(e.target.value))}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                <button type="button" onClick={addProperty} className="add-property-btn">
+                  + Add Property
+                </button>
+              </div>
+            </div>
+            
+            <div className="toolbar-divider"></div>
+            
+            {/* Parameters Section */}
+            <div className="toolbar-section">
+              <h4>📊 Parameters</h4>
+              <div className="param-group">
+                <div className="param-field">
+                  <label>Years</label>
+                  <input
+                    type="number"
+                    value={params.years}
+                    onChange={(e) => setParams({ ...params, years: Number(e.target.value) })}
+                    min="1"
+                    max="50"
+                  />
+                </div>
+                <div className="param-field">
+                  <label>Rent Growth %</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={(params.rentGrowthRate * 100).toFixed(2)}
+                    onChange={(e) => setParams({ ...params, rentGrowthRate: Number(e.target.value) / 100 })}
+                  />
+                </div>
+                <div className="param-field">
+                  <label>Property Growth %</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={(params.propertyGrowthRate * 100).toFixed(2)}
+                    onChange={(e) => setParams({ ...params, propertyGrowthRate: Number(e.target.value) / 100 })}
+                  />
+                </div>
+                <div className="param-field">
+                  <label>Tax Rate %</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    max="50"
+                    value={(params.marginalTaxRate * 100).toFixed(2)}
+                    onChange={(e) => setParams({ ...params, marginalTaxRate: Number(e.target.value) / 100 })}
+                  />
+                </div>
+                <div className="param-field">
+                  <label>Rate Shock %</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={params.interestRateShock ? (params.interestRateShock * 100).toFixed(2) : ''}
+                    onChange={(e) => setParams({ 
+                      ...params, 
+                      interestRateShock: e.target.value ? Number(e.target.value) / 100 : undefined 
+                    })}
+                    placeholder="Optional"
+                  />
+                </div>
+                <div className="param-field">
+                  <label>Shock Year</label>
+                  <input
+                    type="number"
+                    value={params.shockYear || ''}
+                    onChange={(e) => setParams({ 
+                      ...params, 
+                      shockYear: e.target.value ? Number(e.target.value) : undefined 
+                    })}
+                    min="1"
+                    max={params.years}
+                    placeholder="Optional"
+                  />
+                </div>
+              </div>
+            </div>
+            
+            <div className="toolbar-divider"></div>
+            
+            {/* Run Analysis Button */}
+            <div className="toolbar-section">
+              <button 
+                onClick={() => handleSimulation()}
+                disabled={isLoading} 
+                className="run-simulation-btn"
+              >
+                {isLoading ? (
+                  <>
+                    <div className="loading-spinner"></div>
+                    Analyzing...
+                  </>
+                ) : (
+                  <>
+                    <span className="btn-icon">🚀</span>
+                    Run Analysis
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+          
+          {/* Main Canvas Area */}
+          <div className="main-canvas">
+            {error && (
+              <div className="canvas-error">
+                <div className="error-icon">⚠️</div>
+                <p>{error}</p>
+              </div>
+            )}
+            
+            {simulationResult ? (
+              <SimulationResults result={simulationResult} />
+            ) : !isLoading ? (
+              <div className="canvas-empty">
+                <div className="empty-icon">📊</div>
+                <h3>Ready for Analysis</h3>
+                <p>Configure your properties and parameters above, then click "Run Analysis" to see detailed projections.</p>
+              </div>
+            ) : (
+              <div className="canvas-loading">
+                <div className="loading-animation">
+                  <div className="loading-bars">
+                    <div className="bar"></div>
+                    <div className="bar"></div>
+                    <div className="bar"></div>
+                    <div className="bar"></div>
+                  </div>
+                </div>
+                <h3>Analyzing Investment...</h3>
+                <p>Calculating cashflow projections and negative gearing benefits</p>
+              </div>
+            )}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+export default App;
