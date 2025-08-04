@@ -4,19 +4,20 @@
 
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Oxygen',
     'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
     sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background: #F8FAFC;
-  line-height: 1.6;
+  background: #fafafa;
+  line-height: 1.5;
+  color: #212121;
 }
 
 .App {
   min-height: 100vh;
-  background: white;
-  color: #1E293B;
+  background: #fafafa;
+  color: #212121;
 }
 
 .App-main {
@@ -34,28 +35,55 @@ body {
   min-height: 100vh;
   background: #F8FAFC;
   display: flex;
+  flex-direction: column;
 }
 
-/* Left Sidebar */
+/* Top Toolbar (formerly left sidebar) */
 .left-sidebar {
-  width: 380px;
+  width: 100%;
+  height: auto;
+  max-height: 40vh;
   background: white;
-  border-right: 1px solid #E2E8F0;
-  box-shadow: 4px 0 6px rgba(0, 0, 0, 0.07);
+  border-bottom: 1px solid #E2E8F0;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07);
   z-index: 10;
-  padding: 24px;
+  padding: 20px 24px;
   overflow-y: auto;
-  max-height: 100vh;
   flex-shrink: 0;
+}
+
+/* Custom scrollbar for left sidebar */
+.left-sidebar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.left-sidebar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.left-sidebar::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.1);
+  border-radius: 3px;
+  transition: background 0.2s;
+}
+
+.left-sidebar::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+/* Firefox scrollbar styling */
+.left-sidebar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.1) transparent;
 }
 
 /* Brand Section */
 .sidebar-brand {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 32px;
-  padding-bottom: 24px;
+  justify-content: flex-start;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
   border-bottom: 1px solid #E2E8F0;
 }
 
@@ -66,12 +94,12 @@ body {
 }
 
 .brand-icon {
-  font-size: 1.75rem;
+  font-size: 1.5rem;
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
 }
 
 .brand-name {
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   font-weight: 700;
   margin: 0;
   color: #1E293B;
@@ -83,16 +111,37 @@ body {
 }
 
 .sidebar-section {
-  margin-bottom: 32px;
+  margin-bottom: 20px;
 }
 
 .sidebar-section h4 {
-  margin: 0 0 16px 0;
+  margin: 0 0 12px 0;
   color: #1E293B;
   font-size: 0.875rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+}
+
+/* Toolbar Layout - Horizontal arrangement */
+.toolbar-content {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 32px;
+  align-items: start;
+}
+
+.toolbar-left {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.toolbar-right {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 200px;
 }
 
 /* Override for properties section which has custom header */
@@ -103,8 +152,9 @@ body {
 /* Main Content Area */
 .main-canvas {
   flex: 1;
+  width: 100%;
   padding: 32px;
-  min-height: 100vh;
+  min-height: 60vh;
   background: #F8FAFC;
 }
 
@@ -203,15 +253,15 @@ body {
   background: #F1F5F9;
   border: 1px solid #E2E8F0;
   border-radius: 8px;
-  padding: 16px;
-  margin-bottom: 12px;
+  padding: 12px;
+  margin-bottom: 8px;
 }
 
 .property-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 
 .property-name {
@@ -234,8 +284,8 @@ body {
 
 .property-fields {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
 }
 
 .property-field {
@@ -513,6 +563,49 @@ body {
   100% { transform: rotate(360deg); }
 }
 
+/* Error Overlay */
+.error-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.error-overlay .error-message {
+  background: white;
+  padding: 30px;
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  max-width: 400px;
+  text-align: center;
+}
+
+.error-overlay .error-message h3 {
+  color: #DC2626;
+  margin: 0 0 12px 0;
+}
+
+.error-overlay .error-message p {
+  color: #64748B;
+  margin: 0 0 20px 0;
+}
+
+.error-overlay .error-message button {
+  background: #3B82F6;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 500;
+}
+
 /* Responsive Design */
 @media (max-width: 1024px) {
   .tool-interface {
@@ -646,4 +739,57 @@ body {
   .empty-icon {
     font-size: 3rem;
   }
+}
+
+/* Error Overlay */
+.error-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.error-message {
+  background: white;
+  padding: 24px;
+  border-radius: 4px;
+  max-width: 400px;
+  text-align: center;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+}
+
+.error-message h3 {
+  color: #d32f2f;
+  margin-bottom: 16px;
+  font-weight: 500;
+}
+
+.error-message p {
+  margin-bottom: 24px;
+  color: #757575;
+  font-weight: 400;
+}
+
+.error-message button {
+  background: #424242;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.error-message button:hover {
+  background: #212121;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }

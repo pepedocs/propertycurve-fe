@@ -1,0 +1,139 @@
+.top-navigation {
+  background: white;
+  border-bottom: 1px solid #e0e0e0;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.nav-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.nav-logo {
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+}
+
+.nav-brand-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.nav-title {
+  font-size: 1.25rem;
+  font-weight: 500;
+  margin: 0;
+  color: #212121;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.nav-content {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.nav-page-info {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 1px;
+}
+
+.page-title {
+  font-size: 1rem;
+  font-weight: 500;
+  margin: 0;
+  color: #212121;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.page-subtitle {
+  font-size: 0.8rem;
+  color: #757575;
+  margin: 0;
+  font-weight: 400;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.nav-actions {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .nav-container {
+    padding: 0 16px;
+    height: 56px;
+    gap: 8px;
+  }
+  
+  .nav-title {
+    font-size: 1rem;
+  }
+  
+  .page-title {
+    font-size: 0.875rem;
+  }
+  
+  .page-subtitle {
+    font-size: 0.75rem;
+  }
+  
+  .nav-actions {
+    gap: 6px;
+  }
+  
+  .nav-btn {
+    padding: 10px 16px;
+    font-size: 0.85rem;
+    min-width: 80px;
+    letter-spacing: 0.75px;
+    font-weight: 600;
+  }
+}
+
+@media (max-width: 480px) {
+  .nav-container {
+    padding: 0 12px;
+    gap: 4px;
+  }
+  
+  .nav-content {
+    display: none;
+  }
+  
+  .nav-actions {
+    gap: 4px;
+  }
+  
+  .nav-btn {
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    min-width: 70px;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+  }
+}

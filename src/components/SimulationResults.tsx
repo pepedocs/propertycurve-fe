@@ -19,6 +19,11 @@ interface SimulationResultsProps {
 const SimulationResults: React.FC<SimulationResultsProps> = ({ result }) => {
   const [currentPage, setCurrentPage] = useState(0); // 0 = Overall, 1+ = Individual properties
   
+  // Add debugging
+  console.log('SimulationResults received:', result);
+  console.log('Yearly results:', result?.yearlyResults);
+  console.log('Property summaries:', result?.propertySummaries);
+  
   // Ensure we start on overall page when new results are loaded
   React.useEffect(() => {
     setCurrentPage(0);

@@ -1,7 +1,7 @@
 .simulation-results {
   background: white;
-  border-radius: 12px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07);
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   overflow: hidden;
 }
 
@@ -10,50 +10,51 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 24px 32px;
-  border-bottom: 1px solid #E2E8F0;
-  background: #F8FAFC;
+  padding: 16px 24px;
+  border-bottom: 1px solid #e0e0e0;
+  background: #f5f5f5;
 }
 
 .page-info h2 {
   margin: 0 0 4px 0;
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #1E293B;
+  font-size: 1.25rem;
+  font-weight: 500;
+  color: #212121;
 }
 
 .page-subtitle {
   margin: 0;
   font-size: 0.875rem;
-  color: #64748B;
+  color: #757575;
+  font-weight: 400;
 }
 
 .results-pagination {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 8px;
 }
 
 .page-nav-btn {
   background: white;
-  border: 1px solid #CBD5E1;
-  border-radius: 6px;
-  width: 36px;
-  height: 36px;
+  border: 1px solid #bdbdbd;
+  border-radius: 4px;
+  width: 32px;
+  height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 16px;
-  font-weight: bold;
-  color: #64748B;
+  font-size: 14px;
+  font-weight: 500;
+  color: #757575;
   transition: all 0.2s;
 }
 
 .page-nav-btn:hover:not(:disabled) {
-  background: #3B82F6;
+  background: #424242;
   color: white;
-  border-color: #3B82F6;
+  border-color: #424242;
 }
 
 .page-nav-btn:disabled {
@@ -63,7 +64,7 @@
 
 .page-indicators {
   display: flex;
-  gap: 8px;
+  gap: 4px;
   align-items: center;
 }
 
@@ -72,8 +73,8 @@
   height: 24px;
   border-radius: 50%;
   border: none;
-  background: #F1F5F9;
-  border: 1px solid #CBD5E1;
+  background: #f5f5f5;
+  border: 1px solid #bdbdbd;
   cursor: pointer;
   transition: all 0.2s;
   padding: 0 4px;
@@ -81,18 +82,18 @@
   align-items: center;
   justify-content: center;
   font-size: 0.75rem;
-  font-weight: 600;
-  color: #64748B;
+  font-weight: 500;
+  color: #757575;
 }
 
 .page-indicator:hover {
-  background: #F8FAFC;
+  background: #eeeeee;
 }
 
 .page-indicator.active {
-  background: #3B82F6;
+  background: #424242;
   color: white;
-  border-color: #3B82F6;
+  border-color: #424242;
 }
 
 /* Results Content */
