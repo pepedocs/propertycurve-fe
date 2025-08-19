@@ -8,15 +8,17 @@ interface ResultsPageProps {
   result: SimulationResult;
   onBackToInput: () => void;
   onHomeClick?: () => void;
+  onDocumentationClick?: () => void;
 }
 
-export const ResultsPage: React.FC<ResultsPageProps> = ({ result, onBackToInput, onHomeClick }) => {
+export const ResultsPage: React.FC<ResultsPageProps> = ({ result, onBackToInput, onHomeClick, onDocumentationClick }) => {
   return (
     <div className="results-page">
       <TopNavigation 
         title=""
         subtitle=""
         onHomeClick={onHomeClick}
+        onDocumentationClick={onDocumentationClick}
       />
       
       <div className="results-content">

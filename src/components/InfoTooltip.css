@@ -1,0 +1,146 @@
+.info-tooltip-container {
+  position: relative;
+  display: inline-block;
+  margin-left: 6px;
+}
+
+.info-tooltip-trigger {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #757575;
+  padding: 2px;
+  border-radius: 50%;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.info-tooltip-trigger:hover,
+.info-tooltip-trigger:focus {
+  color: #424242;
+  background: rgba(66, 66, 66, 0.08);
+  transform: scale(1.1);
+}
+
+.info-tooltip-content {
+  position: absolute;
+  background: #424242;
+  color: white;
+  padding: 10px 14px;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  white-space: normal;
+  min-width: 200px;
+  max-width: 320px;
+  width: max-content;
+  z-index: 1000;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  animation: tooltipFadeIn 0.2s ease;
+}
+
+.info-tooltip-content::before {
+  content: '';
+  position: absolute;
+  width: 0;
+  height: 0;
+  border-style: solid;
+}
+
+.info-tooltip-top {
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.info-tooltip-top::before {
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 6px 6px 0 6px;
+  border-color: #424242 transparent transparent transparent;
+}
+
+.info-tooltip-bottom {
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.info-tooltip-bottom::before {
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 0 6px 6px 6px;
+  border-color: transparent transparent #424242 transparent;
+}
+
+.info-tooltip-left {
+  right: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.info-tooltip-left::before {
+  left: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  border-width: 6px 0 6px 6px;
+  border-color: transparent transparent transparent #424242;
+}
+
+.info-tooltip-right {
+  left: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.info-tooltip-right::before {
+  right: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  border-width: 6px 6px 6px 0;
+  border-color: transparent #424242 transparent transparent;
+}
+
+@keyframes tooltipFadeIn {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+/* Mobile responsive */
+@media (max-width: 768px) {
+  .info-tooltip-content {
+    min-width: 180px;
+    max-width: 280px;
+    font-size: 0.85rem;
+    padding: 10px 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .info-tooltip-content {
+    min-width: 160px;
+    max-width: 240px;
+    font-size: 0.8rem;
+    padding: 8px 10px;
+    line-height: 1.4;
+  }
+  
+  .info-tooltip-trigger {
+    padding: 4px;
+  }
+  
+  .info-tooltip-trigger svg {
+    width: 12px;
+    height: 12px;
+  }
+}

@@ -4,10 +4,18 @@ import { Property, SimulationParams, SimulationResult } from './types';
 import { PropertyListPage } from './components/PropertyListPage';
 import { PropertyEditPage } from './components/PropertyEditPage';
 import { ResultsPage } from './components/ResultsPage';
+import { DocumentationPage } from './components/DocumentationPage';
+import { LoginPage } from './components/LoginPage';
 
-type PageType = 'list' | 'edit' | 'results';
+type PageType = 'list' | 'edit' | 'results' | 'documentation';
+
+interface User {
+  name: string;
+  email: string;
+}
 
 function App() {
+  const [user, setUser] = useState<User | null>(null);
   const [simulationResult, setSimulationResult] = useState<SimulationResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -158,6 +166,25 @@ function App() {
     setError(null);
   };
 
+  const handleDocumentationClick = () => {
+    setCurrentPage('documentation');
+    setError(null);
+  };
+
+  const handleLoginSuccess = (loggedInUser: User) => {
+    setUser(loggedInUser);
+  };
+
+  const handleLogout = () => {
+    setUser(null);
+    setCurrentPage('list');
+  };
+
+  // If not logged in, show login page
+  if (!user) {
+    return <LoginPage onLoginSuccess={handleLoginSuccess} />;
+  }
+
   return (
     <div className="App">
       {currentPage === 'list' && (
@@ -168,6 +195,9 @@ function App() {
           onDeleteProperty={deleteProperty}
           onRunAnalysis={handleSimulate}
           onHomeClick={handleHomeClick}
+          onDocumentationClick={handleDocumentationClick}
+          user={user}
+          onLogout={handleLogout}
         />
       )}
       
@@ -180,6 +210,9 @@ function App() {
           onParamsChange={setParams}
           onRunAnalysis={handleSimulate}
           onHomeClick={handleHomeClick}
+          onDocumentationClick={handleDocumentationClick}
+          user={user}
+          onLogout={handleLogout}
         />
       )}
       
@@ -187,6 +220,13 @@ function App() {
         <ResultsPage
           result={simulationResult}
           onBackToInput={() => setCurrentPage('list')}
+          onHomeClick={handleHomeClick}
+          onDocumentationClick={handleDocumentationClick}
+        />
+      )}
+
+      {currentPage === 'documentation' && (
+        <DocumentationPage
           onHomeClick={handleHomeClick}
         />
       )}
