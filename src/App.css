@@ -20,6 +20,19 @@ body {
   color: #212121;
 }
 
+.loading-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+}
+
+.loading-message {
+  font-size: 1.2rem;
+  color: #666;
+  text-align: center;
+}
+
 .App-main {
   padding: 0;
 }

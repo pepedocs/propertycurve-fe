@@ -76,6 +76,10 @@ const SimulationResults: React.FC<SimulationResultsProps> = ({ result }) => {
   const getCurrentData = () => {
     if (currentPage === 0) {
       // Return overall portfolio results
+      console.log('Current page 0 data:', result.yearlyResults);
+      if (result.yearlyResults && result.yearlyResults.length > 0) {
+        console.log('First year sample:', result.yearlyResults[0]);
+      }
       return result.yearlyResults || [];
     }
     // Extract property-specific data from yearly results
@@ -88,7 +92,7 @@ const SimulationResults: React.FC<SimulationResultsProps> = ({ result }) => {
       
       return {
         year: yearResult.year,
-        totalCashflow: propResult.cashflow || 0,
+        totalCashflowBeforeTax: propResult.cashflow_before_tax || 0,
         totalEquity: propResult.equity || 0,
         totalPropertyValue: propResult.property_value || 0,
         totalDebt: propResult.debt || 0,
@@ -97,9 +101,31 @@ const SimulationResults: React.FC<SimulationResultsProps> = ({ result }) => {
         otherExpenses: propResult.other_expenses || 0,
         taxLoss: propResult.tax_loss || 0,
         taxBenefit: propResult.tax_benefit || 0,
-        afterTaxCashflow: propResult.after_tax_cashflow || 0
+        totalNetIncome: propResult.net_income || 0
       };
     }).filter(Boolean);
+  };
+
+  const renderSignedDot = (props: any): React.ReactElement<SVGElement> => {
+    const { cx, cy, payload } = props;
+    const value = payload?.totalNetIncome;
+    const isPositive = typeof value === 'number' ? value >= 0 : true;
+    const color = isPositive ? '#10B981' : '#EF4444';
+
+    const safeCx = typeof cx === 'number' ? cx : 0;
+    const safeCy = typeof cy === 'number' ? cy : 0;
+    const r = typeof cx === 'number' && typeof cy === 'number' ? 3 : 0;
+
+    return (
+      <circle
+        cx={safeCx}
+        cy={safeCy}
+        r={r}
+        fill={color}
+        stroke={color}
+        strokeWidth={2}
+      />
+    );
   };
 
   return (
@@ -163,28 +189,28 @@ const SimulationResults: React.FC<SimulationResultsProps> = ({ result }) => {
                   // Overall summary - should always be available
                   <>
                     <tr>
-                      <td className="metric-label">Final Equity</td>
-                      <td className="metric-value positive">{formatCurrency((result.summary?.finalEquity) || 0)}</td>
                       <td className="metric-label">Property Value</td>
                       <td className="metric-value">{formatCurrency((result.summary?.finalPropertyValue) || 0)}</td>
-                    </tr>
-                    <tr>
                       <td className="metric-label">Total Debt</td>
                       <td className="metric-value">{formatCurrency((result.summary?.finalDebt) || 0)}</td>
-                      <td className="metric-label">Worst Cashflow</td>
+                    </tr>
+                    <tr>
+                      <td className="metric-label">Final Equity</td>
+                      <td className="metric-value positive">{formatCurrency((result.summary?.finalEquity) || 0)}</td>
+                      <td className="metric-label">Worst Income</td>
                       <td className="metric-value negative">
-                        {formatCurrency((result.summary?.worstAnnualCashflow) || 0)}
-                        <span className="year-info"> (Yr {(result.summary?.worstCashflowYear) || 0})</span>
+                        {formatCurrency((result.summary?.worstAnnualCashflowBeforeTax) || 0)}
+                        <span className="year-info"> (Yr {(result.summary?.worstCashflowBeforeTaxYear) || 0})</span>
                       </td>
                     </tr>
                     <tr>
-                      <td className="metric-label">Total Cashflow</td>
-                      <td className={`metric-value ${((result.summary?.totalCumulativeCashflow) || 0) >= 0 ? 'positive' : 'negative'}`}>
-                        {formatCurrency((result.summary?.totalCumulativeCashflow) || 0)}
+                      <td className="metric-label">Total Gross Income</td>
+                      <td className={`metric-value ${((result.summary?.totalCumulativeCashflowBeforeTax) || 0) >= 0 ? 'positive' : 'negative'}`}>
+                        {formatCurrency((result.summary?.totalCumulativeCashflowBeforeTax) || 0)}
                       </td>
-                      <td className="metric-label">After-Tax Cashflow</td>
-                      <td className={`metric-value ${((result.summary?.totalCumulativeAfterTax) || 0) >= 0 ? 'positive' : 'negative'}`}>
-                        {formatCurrency((result.summary?.totalCumulativeAfterTax) || 0)}
+                      <td className="metric-label">Total Net Income</td>
+                      <td className={`metric-value ${((result.summary?.totalCumulativeNetIncome) || 0) >= 0 ? 'positive' : 'negative'}`}>
+                        {formatCurrency((result.summary?.totalCumulativeNetIncome) || 0)}
                       </td>
                     </tr>
                     <tr>
@@ -206,28 +232,28 @@ const SimulationResults: React.FC<SimulationResultsProps> = ({ result }) => {
                       return (
                         <>
                           <tr>
-                            <td className="metric-label">Final Equity</td>
-                            <td className="metric-value positive">{formatCurrency(propSummary.final_equity || 0)}</td>
                             <td className="metric-label">Property Value</td>
                             <td className="metric-value">{formatCurrency(propSummary.final_property_value || 0)}</td>
-                          </tr>
-                          <tr>
                             <td className="metric-label">Total Debt</td>
                             <td className="metric-value">{formatCurrency(propSummary.final_debt || 0)}</td>
-                            <td className="metric-label">Worst Cashflow</td>
+                          </tr>
+                          <tr>
+                            <td className="metric-label">Final Equity</td>
+                            <td className="metric-value positive">{formatCurrency(propSummary.final_equity || 0)}</td>
+                            <td className="metric-label">Worst Income</td>
                             <td className="metric-value negative">
-                              {formatCurrency(propSummary.worst_annual_cashflow || 0)}
-                              <span className="year-info"> (Yr {propSummary.worst_cashflow_year || 0})</span>
+                              {formatCurrency(propSummary.worst_annual_cashflow_before_tax || 0)}
+                              <span className="year-info"> (Yr {propSummary.worst_cashflow_before_tax_year || 0})</span>
                             </td>
                           </tr>
                           <tr>
-                            <td className="metric-label">Total Cashflow</td>
-                            <td className={`metric-value ${(propSummary.total_cumulative_cashflow || 0) >= 0 ? 'positive' : 'negative'}`}>
-                              {formatCurrency(propSummary.total_cumulative_cashflow || 0)}
+                            <td className="metric-label">Total Gross Income</td>
+                            <td className={`metric-value ${(propSummary.total_cumulative_cashflow_before_tax || 0) >= 0 ? 'positive' : 'negative'}`}>
+                              {formatCurrency(propSummary.total_cumulative_cashflow_before_tax || 0)}
                             </td>
-                            <td className="metric-label">After-Tax Cashflow</td>
-                            <td className={`metric-value ${(propSummary.total_cumulative_after_tax || 0) >= 0 ? 'positive' : 'negative'}`}>
-                              {formatCurrency(propSummary.total_cumulative_after_tax || 0)}
+                            <td className="metric-label">Total Net Income</td>
+                            <td className={`metric-value ${(propSummary.total_cumulative_net_income || 0) >= 0 ? 'positive' : 'negative'}`}>
+                              {formatCurrency(propSummary.total_cumulative_net_income || 0)}
                             </td>
                           </tr>
                           <tr>
@@ -251,12 +277,12 @@ const SimulationResults: React.FC<SimulationResultsProps> = ({ result }) => {
 
         {/* Charts */}
         <div className="charts-section">
-          {/* Primary Chart - varies by page */}
-          <div className="chart-container primary-chart">
+          {/* Chart 1: Equity or Cashflow Before Tax */}
+          <div className="chart-container">
             {currentPage === 0 ? (
               <>
-                <h3>Portfolio Performance Over Time</h3>
-                <ResponsiveContainer width="100%" height={350}>
+                <h3>Total Equity Over Time</h3>
+                <ResponsiveContainer width="100%" height={280}>
                   <LineChart data={getCurrentData().filter((year): year is YearlyResult => year !== null)}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
                     <XAxis dataKey="year" />
@@ -271,43 +297,75 @@ const SimulationResults: React.FC<SimulationResultsProps> = ({ result }) => {
                       name="Total Equity"
                       dot={{ r: 3 }}
                     />
-                    <Line 
-                      type="monotone" 
-                      dataKey="afterTaxCashflow" 
-                      stroke="#3B82F6" 
-                      strokeWidth={2}
-                      name="After-Tax Cashflow"
-                      dot={{ r: 2 }}
-                    />
                   </LineChart>
                 </ResponsiveContainer>
               </>
             ) : (
               <>
-                <h3>Property {currentPage} Performance</h3>
-                <ResponsiveContainer width="100%" height={350}>
+                <h3>Property {currentPage} Equity Over Time</h3>
+                <ResponsiveContainer width="100%" height={280}>
                   <LineChart data={getCurrentData().filter((year): year is YearlyResult => year !== null)}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
                     <XAxis dataKey="year" />
                     <YAxis tickFormatter={(value) => `$${(value / 1000).toFixed(0)}K`} />
                     <Tooltip formatter={formatTooltip} />
                     <Legend />
-                    {/* Individual property data would be shown here */}
                     <Line 
                       type="monotone" 
-                      dataKey="totalCashflow" 
-                      stroke="#EF4444" 
-                      strokeWidth={2}
-                      name="Pre-Tax Cashflow"
-                      dot={{ r: 2 }}
+                      dataKey="totalEquity" 
+                      stroke="#10B981" 
+                      strokeWidth={3}
+                      name="Equity"
+                      dot={{ r: 3 }}
                     />
+                  </LineChart>
+                </ResponsiveContainer>
+              </>
+            )}
+          </div>
+
+          {/* Chart 2: Income breakdown */}
+          <div className="chart-container">
+            {currentPage === 0 ? (
+              <>
+                <h3>Net Income Over Time</h3>
+                <ResponsiveContainer width="100%" height={280}>
+                  <LineChart data={getCurrentData().filter((year): year is YearlyResult => year !== null)}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                    <XAxis dataKey="year" />
+                    <YAxis tickFormatter={(value) => `$${(value / 1000).toFixed(0)}K`} />
+                    <Tooltip formatter={formatTooltip} />
+                    <Legend />
+                    <Line
+                      type="monotone"
+                      dataKey="totalNetIncome"
+                      stroke="#3B82F6"
+                      strokeWidth={2}
+                      name="Net Income"
+                      dot={renderSignedDot}
+                      activeDot={{ r: 5 }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </>
+            ) : (
+              <>
+                <h3>Property {currentPage} Net Income</h3>
+                <ResponsiveContainer width="100%" height={280}>
+                  <LineChart data={getCurrentData().filter((year): year is YearlyResult => year !== null)}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                    <XAxis dataKey="year" />
+                    <YAxis tickFormatter={(value) => `$${(value / 1000).toFixed(0)}K`} />
+                    <Tooltip formatter={formatTooltip} />
+                    <Legend />
                     <Line 
                       type="monotone" 
-                      dataKey="afterTaxCashflow" 
+                      dataKey="totalNetIncome" 
                       stroke="#10B981" 
                       strokeWidth={2}
-                      name="After-Tax Cashflow"
-                      dot={{ r: 2 }}
+                      name="Net Income"
+                      dot={renderSignedDot}
+                      activeDot={{ r: 5 }}
                     />
                   </LineChart>
                 </ResponsiveContainer>
@@ -326,9 +384,9 @@ const SimulationResults: React.FC<SimulationResultsProps> = ({ result }) => {
               <thead>
                 <tr>
                   <th>Year</th>
-                  <th>Pre-Tax</th>
+                  <th>Gross Income</th>
                   <th>Tax Benefit</th>
-                  <th>After-Tax</th>
+                  <th>Net Income</th>
                   <th>Equity</th>
                   <th>Property Value</th>
                 </tr>
@@ -337,14 +395,14 @@ const SimulationResults: React.FC<SimulationResultsProps> = ({ result }) => {
                 {getCurrentData().filter((year): year is YearlyResult => year !== null).map((year) => (
                   <tr key={year.year}>
                     <td className="year-cell">{year.year}</td>
-                    <td className={(year.totalCashflow || 0) >= 0 ? 'positive' : 'negative'}>
-                      {formatCurrency(year.totalCashflow || 0)}
+                    <td className={(year.totalCashflowBeforeTax || 0) >= 0 ? 'positive' : 'negative'}>
+                      {formatCurrency(year.totalCashflowBeforeTax || 0)}
                     </td>
                     <td className="positive">
                       {formatCurrency(year.taxBenefit || 0)}
                     </td>
-                    <td className={(year.afterTaxCashflow || 0) >= 0 ? 'positive' : 'negative'}>
-                      {formatCurrency(year.afterTaxCashflow || 0)}
+                    <td className={(year.totalNetIncome || 0) >= 0 ? 'positive' : 'negative'}>
+                      {formatCurrency(year.totalNetIncome || 0)}
                     </td>
                     <td>{formatCurrency(year.totalEquity || 0)}</td>
                     <td>{formatCurrency(year.totalPropertyValue || 0)}</td>

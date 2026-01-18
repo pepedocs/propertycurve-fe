@@ -1,4 +1,5 @@
 export interface Property {
+  id?: number;
   name: string;
   purchasePrice: number;
   loanAmount: number;
@@ -19,7 +20,7 @@ export interface SimulationParams {
 export interface PropertyYearlyResult {
   property_name: string;
   year: number;
-  cashflow: number;
+  cashflow_before_tax: number;
   equity: number;
   property_value: number;
   debt: number;
@@ -28,12 +29,12 @@ export interface PropertyYearlyResult {
   other_expenses: number;
   tax_loss: number;
   tax_benefit: number;
-  after_tax_cashflow: number;
+  net_income: number;
 }
 
 export interface YearlyResult {
   year: number;
-  totalCashflow: number;
+  totalCashflowBeforeTax: number;
   totalEquity: number;
   totalPropertyValue: number;
   totalDebt: number;
@@ -43,7 +44,7 @@ export interface YearlyResult {
   otherExpenses: number;
   taxLoss: number; // Negative if loss, positive if profit
   taxBenefit: number; // Tax saved due to negative gearing
-  afterTaxCashflow: number; // Cashflow after tax benefits
+  totalNetIncome: number; // Income after tax benefits
   // Per-property breakdown
   propertyResults: PropertyYearlyResult[];
 }
@@ -53,12 +54,12 @@ export interface PropertySummary {
   final_equity: number;
   final_property_value: number;
   final_debt: number;
-  worst_annual_cashflow: number;
-  worst_cashflow_year: number;
-  worst_after_tax_cashflow: number;
-  worst_after_tax_year: number;
-  total_cumulative_cashflow: number;
-  total_cumulative_after_tax: number;
+  worst_annual_cashflow_before_tax: number;
+  worst_cashflow_before_tax_year: number;
+  worst_annual_net_income: number;
+  worst_net_income_year: number;
+  total_cumulative_cashflow_before_tax: number;
+  total_cumulative_net_income: number;
   total_tax_benefits: number;
   avg_annual_tax_benefit: number;
   total_rental_income: number;
@@ -72,12 +73,12 @@ export interface SimulationSummary {
   finalEquity: number;
   finalPropertyValue: number;
   finalDebt: number;
-  worstAnnualCashflow: number;
-  worstCashflowYear: number;
-  worstAfterTaxCashflow: number;
-  worstAfterTaxYear: number;
-  totalCumulativeCashflow: number;
-  totalCumulativeAfterTax: number;
+  worstAnnualCashflowBeforeTax: number;
+  worstCashflowBeforeTaxYear: number;
+  worstAnnualNetIncome: number;
+  worstNetIncomeYear: number;
+  totalCumulativeCashflowBeforeTax: number;
+  totalCumulativeNetIncome: number;
   totalTaxBenefits: number;
   avgAnnualTaxBenefit: number;
   totalRentalIncome: number;

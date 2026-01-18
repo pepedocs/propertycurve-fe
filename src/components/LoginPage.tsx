@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import './LoginPage.css';
 
 interface LoginPageProps {
-  onLoginSuccess: (user: { name: string; email: string }) => void;
+  onLoginSuccess: (user: { name: string; email: string; token: string }) => void;
 }
 
 export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {

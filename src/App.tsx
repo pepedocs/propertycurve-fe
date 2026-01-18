@@ -12,6 +12,7 @@ type PageType = 'list' | 'edit' | 'results' | 'documentation';
 interface User {
   name: string;
   email: string;
+  token: string;
 }
 
 function App() {
@@ -22,16 +23,8 @@ function App() {
   const [currentPage, setCurrentPage] = useState<PageType>('list');
   const [editingIndex, setEditingIndex] = useState<number>(-1);
   
-  const [properties, setProperties] = useState<Property[]>([
-    {
-      name: 'Sample Property',
-      purchasePrice: 800000,
-      loanAmount: 720000,
-      interestRate: 0.065,
-      weeklyRent: 650,
-      annualExpenses: 8000
-    }
-  ]);
+  const [properties, setProperties] = useState<Property[]>([]);
+  const [propertiesLoading, setPropertiesLoading] = useState(true);
 
   const [params, setParams] = useState<SimulationParams>({
     years: 30,
@@ -42,7 +35,52 @@ function App() {
     shockYear: undefined
   });
 
-  const addProperty = () => {
+  // Load properties from backend on component mount
+  React.useEffect(() => {
+    if (user) {
+      loadProperties();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
+
+  const loadProperties = async () => {
+    if (!user) return;
+    
+    try {
+      setPropertiesLoading(true);
+      const response = await fetch('http://localhost:8000/properties', {
+        headers: {
+          'Authorization': `Bearer ${user.token}`
+        }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        const formattedProperties = data.map((prop: any) => ({
+          id: prop.id,
+          name: prop.name,
+          purchasePrice: prop.purchase_price,
+          loanAmount: prop.loan_amount,
+          interestRate: prop.interest_rate,
+          weeklyRent: prop.weekly_rent,
+          annualExpenses: prop.annual_expenses
+        }));
+        setProperties(formattedProperties);
+      } else if (response.status === 401) {
+        // Token expired or invalid
+        setUser(null);
+        setError('Session expired. Please log in again.');
+      }
+    } catch (err) {
+      console.error('Failed to load properties:', err);
+      setError('Failed to load properties from server');
+    } finally {
+      setPropertiesLoading(false);
+    }
+  };
+
+  const addProperty = async () => {
+    if (!user) return;
+    
     const newProperty: Property = {
       name: `Property ${properties.length + 1}`,
       purchasePrice: 600000,
@@ -51,9 +89,48 @@ function App() {
       weeklyRent: 500,
       annualExpenses: 8000
     };
-    setProperties([...properties, newProperty]);
-    setEditingIndex(properties.length);
-    setCurrentPage('edit');
+    
+    try {
+      const response = await fetch('http://localhost:8000/properties', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${user.token}`
+        },
+        body: JSON.stringify({
+          name: newProperty.name,
+          purchase_price: newProperty.purchasePrice,
+          loan_amount: newProperty.loanAmount,
+          interest_rate: newProperty.interestRate,
+          weekly_rent: newProperty.weeklyRent,
+          annual_expenses: newProperty.annualExpenses
+        })
+      });
+      
+      if (response.ok) {
+        const savedProperty = await response.json();
+        const formattedProperty: Property = {
+          id: savedProperty.id,
+          name: savedProperty.name,
+          purchasePrice: savedProperty.purchase_price,
+          loanAmount: savedProperty.loan_amount,
+          interestRate: savedProperty.interest_rate,
+          weeklyRent: savedProperty.weekly_rent,
+          annualExpenses: savedProperty.annual_expenses
+        };
+        setProperties([...properties, formattedProperty]);
+        setEditingIndex(properties.length);
+        setCurrentPage('edit');
+      } else if (response.status === 401) {
+        setUser(null);
+        setError('Session expired. Please log in again.');
+      } else {
+        setError('Failed to create property');
+      }
+    } catch (err) {
+      console.error('Error adding property:', err);
+      setError('Error adding property');
+    }
   };
 
   const editProperty = (index: number) => {
@@ -61,15 +138,74 @@ function App() {
     setCurrentPage('edit');
   };
 
-  const saveProperty = (property: Property) => {
-    const updatedProperties = [...properties];
-    updatedProperties[editingIndex] = property;
-    setProperties(updatedProperties);
-    setCurrentPage('list');
+  const saveProperty = async (property: Property) => {
+    if (!user) return;
+    
+    try {
+      const propertyId = properties[editingIndex].id;
+      
+      const response = await fetch(`http://localhost:8000/properties/${propertyId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${user.token}`
+        },
+        body: JSON.stringify({
+          name: property.name,
+          purchase_price: property.purchasePrice,
+          loan_amount: property.loanAmount,
+          interest_rate: property.interestRate,
+          weekly_rent: property.weeklyRent,
+          annual_expenses: property.annualExpenses
+        })
+      });
+      
+      if (response.ok) {
+        const updatedProperties = [...properties];
+        updatedProperties[editingIndex] = {
+          ...property,
+          id: propertyId
+        };
+        setProperties(updatedProperties);
+        setCurrentPage('list');
+      } else if (response.status === 401) {
+        setUser(null);
+        setError('Session expired. Please log in again.');
+      } else {
+        setError('Failed to update property');
+      }
+    } catch (err) {
+      console.error('Error saving property:', err);
+      setError('Error saving property');
+    }
   };
 
-  const deleteProperty = (index: number) => {
-    setProperties(properties.filter((_, i) => i !== index));
+  const deleteProperty = async (index: number) => {
+    if (!user) return;
+    
+    try {
+      const propertyId = properties[index].id;
+      
+      const response = await fetch(`http://localhost:8000/properties/${propertyId}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${user.token}`
+        }
+      });
+      
+      if (response.ok) {
+        setProperties(properties.filter((_, i) => i !== index));
+      } else if (response.status === 401) {
+        setUser(null);
+        setError('Session expired. Please log in again.');
+      } else {
+        setError('Failed to delete property');
+      }
+    } catch (err) {
+      console.error('Error deleting property:', err);
+      setError('Error deleting property');
+    }
   };
 
   const handleSimulate = async () => {
@@ -114,7 +250,7 @@ function App() {
       
       const transformedYearlyResults = (backendResult.yearly_results || []).map((yearResult: any) => ({
         year: yearResult.year,
-        totalCashflow: yearResult.total_cashflow,
+        totalCashflowBeforeTax: yearResult.total_cashflow_before_tax,
         totalEquity: yearResult.total_equity,
         totalPropertyValue: yearResult.total_property_value,
         totalDebt: yearResult.total_debt,
@@ -123,7 +259,7 @@ function App() {
         otherExpenses: yearResult.other_expenses,
         taxLoss: yearResult.tax_loss,
         taxBenefit: yearResult.tax_benefit,
-        afterTaxCashflow: yearResult.after_tax_cashflow,
+        totalNetIncome: yearResult.total_net_income,
         propertyResults: yearResult.property_results || []
       }));
 
@@ -133,12 +269,12 @@ function App() {
           finalEquity: backendResult.summary?.final_equity || 0,
           finalPropertyValue: backendResult.summary?.final_property_value || 0,
           finalDebt: backendResult.summary?.final_debt || 0,
-          worstAnnualCashflow: backendResult.summary?.worst_annual_cashflow || 0,
-          worstCashflowYear: backendResult.summary?.worst_cashflow_year || 0,
-          worstAfterTaxCashflow: backendResult.summary?.worst_after_tax_cashflow || 0,
-          worstAfterTaxYear: backendResult.summary?.worst_after_tax_year || 0,
-          totalCumulativeCashflow: backendResult.summary?.total_cumulative_cashflow || 0,
-          totalCumulativeAfterTax: backendResult.summary?.total_cumulative_after_tax || 0,
+          worstAnnualCashflowBeforeTax: backendResult.summary?.worst_annual_cashflow_before_tax || 0,
+          worstCashflowBeforeTaxYear: backendResult.summary?.worst_cashflow_before_tax_year || 0,
+          worstAnnualNetIncome: backendResult.summary?.worst_annual_net_income || 0,
+          worstNetIncomeYear: backendResult.summary?.worst_net_income_year || 0,
+          totalCumulativeCashflowBeforeTax: backendResult.summary?.total_cumulative_cashflow_before_tax || 0,
+          totalCumulativeNetIncome: backendResult.summary?.total_cumulative_net_income || 0,
           yearsSimulated: backendResult.summary?.years_simulated || 0,
           totalTaxBenefits: backendResult.summary?.total_tax_benefits || 0,
           avgAnnualTaxBenefit: backendResult.summary?.avg_annual_tax_benefit || 0,
@@ -175,14 +311,36 @@ function App() {
     setUser(loggedInUser);
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    if (user) {
+      try {
+        await fetch('http://localhost:8000/logout', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${user.token}`
+          }
+        });
+      } catch (err) {
+        console.error('Error logging out:', err);
+      }
+    }
     setUser(null);
+    setProperties([]);
     setCurrentPage('list');
   };
 
   // If not logged in, show login page
   if (!user) {
     return <LoginPage onLoginSuccess={handleLoginSuccess} />;
+  }
+
+  // Show loading state while fetching properties
+  if (user && propertiesLoading) {
+    return (
+      <div className="App loading-container">
+        <div className="loading-message">Loading properties...</div>
+      </div>
+    );
   }
 
   return (
